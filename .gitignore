@@ -1,0 +1,25 @@
+# зависимости
+/vendor/
+/node_modules/
+
+# секреты и локальная конфигурация
+.env
+.env.*
+!.env.example
+
+# кэш и журналы (содержимое, но не сами каталоги)
+/storage/cache/*
+/storage/logs/*
+/storage/uploads/*
+!/storage/cache/.gitkeep
+!/storage/logs/.gitkeep
+!/storage/uploads/.gitkeep
+
+# служебные файлы
+*.log
+.DS_Store
+.phpunit.result.cache
+/coverage/
+/.idea/
+/.vscode/
+.phpunit.cache/
