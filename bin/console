@@ -1,0 +1,135 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Консольные команды проекта.
+ *
+ *   php bin/console migrate [--fresh]      применить миграции
+ *   php bin/console seed [--demo]         базовые данные (20 фильмов, 5 жанров, ...)
+ *   php bin/console seed --bulk=10000     массовая генерация для замеров
+ *   php bin/console db:reset              пересоздать схему и засеять данными
+ *   php bin/console db:check              версия СУБД и число строк
+ *   php bin/console hash-password <pwd>   получить password_hash
+ */
+
+use Filmoteka\Infrastructure\Persistence\Database;
+
+$boot = require dirname(__DIR__) . '/src/bootstrap.php';
+/** @var Filmoteka\Infrastructure\Support\Config $config */
+$config = $boot['config'];
+/** @var Filmoteka\Infrastructure\Http\Container $container */
+$container = $boot['container'];
+
+$argv = $_SERVER['argv'] ?? [];
+$command = $argv[1] ?? 'help';
+$options = [];
+foreach (array_slice($argv, 2) as $arg) {
+    if (str_starts_with($arg, '--')) {
+        [$key, $value] = array_pad(explode('=', substr($arg, 2), 2), 2, true);
+        $options[$key] = $value;
+    }
+}
+
+/** @return Database */
+function filmoteka_db($container): Database
+{
+    return $container->get(Database::class);
+}
+
+/** Применение SQL-миграций по порядку, с учётом уже применённых. */
+function filmoteka_migrate(Database $db, string $dir, bool $fresh = false): void
+{
+    if ($fresh) {
+        echo "Пересоздание схемы (DROP TABLE + CREATE)...\n";
+        // Удаляем таблицы, а не базу: соединение остаётся валидным,
+        // а данные тестовой/рабочей БД полностью пересоздаются.
+        $db->execute('SET FOREIGN_KEY_CHECKS = 0');
+        $tables = array_column($db->select('SHOW TABLES'), 'Tables_in_' . filmoteka_db_name($db));
+        foreach ($tables as $table) {
+            $db->execute('DROP TABLE IF EXISTS `' . str_replace('`', '', (string) $table) . '`');
+        }
+        $db->execute('SET FOREIGN_KEY_CHECKS = 1');
+    }
+
+    $db->execute('CREATE TABLE IF NOT EXISTS schema_migrations (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        filename VARCHAR(255) NOT NULL,
+        applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        UNIQUE KEY uq_migration (filename)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+
+    $applied = array_column($db->select('SELECT filename FROM schema_migrations'), 'filename');
+    $files = glob($dir . '/*.sql') ?: [];
+    sort($files);
+
+    foreach ($files as $file) {
+        $name = basename($file);
+        if (in_array($name, $applied, true)) {
+            echo "  = {$name} (уже применена)\n";
+            continue;
+        }
+        $sql = (string) file_get_contents($file);
+        foreach (filmoteka_split_sql($sql) as $statement) {
+            $db->execute($statement);
+        }
+        $db->execute('INSERT INTO schema_migrations (filename) VALUES (:f)', ['f' => $name]);
+        echo "  + {$name}\n";
+    }
+}
+
+function filmoteka_db_name(Database $db): string
+{
+    return (string) $db->scalar('SELECT DATABASE()');
+}
+
+/** @return array<int, string> */
+function filmoteka_split_sql(string $sql): array
+{
+    $clean = [];
+    foreach (explode("\n", $sql) as $line) {
+        $trimmed = trim($line);
+        if ($trimmed === '' || str_starts_with($trimmed, '--')) {
+            continue;
+        }
+        $clean[] = $line;
+    }
+    $statements = array_map('trim', explode(';', implode("\n", $clean)));
+
+    return array_values(array_filter($statements, static fn (string $s): bool => $s !== ''));
+}
+
+switch ($command) {
+    case 'migrate':
+        filmoteka_migrate(filmoteka_db($container), $config->path('migrations'), isset($options['fresh']));
+        echo "Миграции применены.\n";
+        break;
+
+    case 'seed':
+        $bulk = isset($options['bulk']) ? (int) $options['bulk'] : 0;
+        $seeder = new Filmoteka\Database\Seeder(filmoteka_db($container), $config->path('seeds'));
+        $seeder->run($bulk);
+        break;
+
+    case 'db:reset':
+        filmoteka_migrate(filmoteka_db($container), $config->path('migrations'), true);
+        (new Filmoteka\Database\Seeder(filmoteka_db($container), $config->path('seeds')))->run(0);
+        break;
+
+    case 'db:check':
+        $db = filmoteka_db($container);
+        printf("СУБД: %s\n", $db->serverVersion());
+        foreach (['users', 'movies', 'genres', 'movie_genres', 'comments', 'ratings', 'watch_history'] as $table) {
+            printf("  %-15s %d строк\n", $table, (int) $db->scalar('SELECT COUNT(*) FROM ' . $table));
+        }
+        break;
+
+    case 'hash-password':
+        echo password_hash($argv[2] ?? 'password', PASSWORD_DEFAULT), "\n";
+        break;
+
+    default:
+        echo "Команды: migrate [--fresh], seed [--bulk=N], db:reset, db:check, hash-password <pwd>\n";
+}
