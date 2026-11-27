@@ -1,0 +1,461 @@
+openapi: 3.0.3
+info:
+  title: Фильмотека API
+  description: |
+    JSON API учебного киносервиса (практическая работа № 2).
+
+    Формат успешного ответа: `{"data": ..., "meta": ...}`.
+    Формат ошибки: `{"error": {"code", "message", "details", "request_id"}}`.
+
+    Аутентификация: cookie-сессия (после POST /auth/login) либо заголовок
+    `X-CSRF-Token` с токеном из ответа логина для изменяющих запросов.
+  version: 1.0.0
+  license:
+    name: MIT
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Локальный стенд
+
+tags:
+  - name: movies
+  - name: comments
+  - name: auth
+
+paths:
+  /movies:
+    get:
+      tags: [movies]
+      summary: Каталог фильмов с поиском, фильтром и пагинацией
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: search
+          in: query
+          schema: { type: string, maxLength: 100 }
+          description: Подстрока в названии или описании
+        - name: genre
+          in: query
+          schema: { type: string }
+          description: Slug или название жанра (drama, comedy, sci-fi…)
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [title, year, rating, created_at, comments_count]
+            default: title
+        - name: direction
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+      responses:
+        '200':
+          description: Страница каталога
+          headers:
+            ETag:
+              schema: { type: string }
+              description: Хеш содержимого; передайте в If-None-Match для 304
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Movie' }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+                  links: { type: object }
+        '304':
+          description: Содержимое не изменилось (условный запрос по If-None-Match)
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    post:
+      tags: [movies]
+      summary: Создать фильм (модератор/администратор)
+      security:
+        - sessionCsrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MovieInput' }
+      responses:
+        '201':
+          description: Фильм создан
+          headers:
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Movie' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /movies/{id}:
+    parameters:
+      - $ref: '#/components/parameters/MovieId'
+    get:
+      tags: [movies]
+      summary: Карточка фильма
+      responses:
+        '200':
+          description: Фильм
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Movie' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [movies]
+      summary: Частично обновить фильм (модератор/администратор)
+      security:
+        - sessionCsrf: []
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MovieInput' }
+      responses:
+        '200':
+          description: Обновлённый фильм
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Movie' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    put:
+      tags: [movies]
+      summary: Алиас PATCH (полная замена не поддерживается, чтобы не терять поля)
+      security:
+        - sessionCsrf: []
+      responses:
+        '200': { description: Обновлённый фильм }
+        '405': { description: Метод не поддерживается }
+    delete:
+      tags: [movies]
+      summary: Удалить фильм (только администратор)
+      security:
+        - sessionCsrf: []
+      responses:
+        '204':
+          description: Удалено, тело отсутствует
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /movies/{id}/comments:
+    parameters:
+      - $ref: '#/components/parameters/MovieId'
+    get:
+      tags: [comments]
+      summary: Комментарии фильма
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Комментарии
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Comment' }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [comments]
+      summary: Добавить комментарий (авторизованный пользователь)
+      security:
+        - sessionCsrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 3, maxLength: 2000 }
+      responses:
+        '201':
+          description: Комментарий создан
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Comment' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /comments/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1 }
+    patch:
+      tags: [comments]
+      summary: Изменить комментарий (автор или модератор)
+      security:
+        - sessionCsrf: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 3, maxLength: 2000 }
+      responses:
+        '200': { description: Обновлённый комментарий }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      tags: [comments]
+      summary: Удалить комментарий (автор или модератор)
+      security:
+        - sessionCsrf: []
+      responses:
+        '204': { description: Удалено, тело отсутствует }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /movies/{id}/rating:
+    parameters:
+      - $ref: '#/components/parameters/MovieId'
+    post:
+      tags: [movies]
+      summary: Поставить или изменить оценку (1–10, одна на пользователя)
+      security:
+        - sessionCsrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [score]
+              properties:
+                score: { type: integer, minimum: 1, maximum: 10 }
+      responses:
+        '200': { description: Оценка сохранена, возвращается новое среднее }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Вход по e-mail и паролю (создаёт сессию)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: Успешный вход; token нужен для заголовка X-CSRF-Token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      user: { $ref: '#/components/schemas/User' }
+                      token: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: Регистрация
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, username, password]
+              properties:
+                email: { type: string, format: email, maxLength: 190 }
+                username: { type: string, minLength: 3, maxLength: 50 }
+                password: { type: string, minLength: 8, maxLength: 128 }
+      responses:
+        '201': { description: Пользователь создан }
+        '409': { description: E-mail или логин уже занят }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Выход (уничтожение сессии)
+      security:
+        - sessionCsrf: []
+      responses:
+        '204': { description: Сессия завершена }
+  /me:
+    get:
+      tags: [auth]
+      summary: Текущий пользователь
+      responses:
+        '200':
+          description: Профиль без служебных полей (password_hash не возвращается)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+components:
+  securitySchemes:
+    sessionCsrf:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: Токен из ответа POST /auth/login; cookie сессии передаётся браузером автоматически
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PerPage:
+      name: per_page
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+    MovieId:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+  schemas:
+    Movie:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        slug: { type: string }
+        description: { type: string, nullable: true }
+        year: { type: integer, nullable: true }
+        duration_minutes: { type: integer }
+        poster_path: { type: string, nullable: true }
+        average_rating: { type: number, nullable: true }
+        ratings_count: { type: integer }
+        comments_count: { type: integer }
+        genres:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              name: { type: string }
+              slug: { type: string }
+        created_at: { type: string }
+        updated_at: { type: string, nullable: true }
+    MovieInput:
+      type: object
+      required: [title, duration_minutes]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 5000, nullable: true }
+        year: { type: integer, minimum: 1888, maximum: 2100, nullable: true }
+        duration_minutes: { type: integer, minimum: 1, maximum: 600 }
+        genre_ids:
+          type: array
+          items: { type: integer }
+    Comment:
+      type: object
+      properties:
+        id: { type: integer }
+        movie_id: { type: integer }
+        movie_title: { type: string, nullable: true }
+        user_id: { type: integer }
+        author: { type: string }
+        body: { type: string }
+        status: { type: string, enum: [published, hidden, pending] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        email: { type: string }
+        username: { type: string }
+        display_name: { type: string }
+        role: { type: string, enum: [user, moderator, admin] }
+        avatar_path: { type: string, nullable: true }
+        bio: { type: string, nullable: true }
+    PaginationMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+        total_pages: { type: integer }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: { type: object }
+            request_id: { type: string }
+  responses:
+    ValidationError:
+      description: Ошибка валидации (422)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error:
+              code: validation_failed
+              message: Данные не прошли проверку
+              details:
+                errors:
+                  per_page: Параметр per_page должен быть целым числом от 1 до 50
+              request_id: 7b7dffcec12624f4
+    Unauthorized:
+      description: Требуется аутентификация (401)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Недостаточно прав или отсутствует CSRF-токен (403)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Ресурс не найден (404)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: Превышен лимит запросов (429), заголовок Retry-After
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
