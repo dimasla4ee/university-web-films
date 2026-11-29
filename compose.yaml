@@ -1,0 +1,156 @@
+# Работа № 5: воспроизводимая среда киносервиса.
+#
+# Сервисы:
+#   web — Nginx (публикуется наружу, порт 8080)
+#   app — PHP-FPM (только внутри сети, наружу не публикуется)
+#   db  — MariaDB с именованным томом
+#
+# Секреты берутся из .env (не коммитится), значения по умолчанию — только для
+# локального стенда.
+
+name: filmoteka
+
+services:
+  web:
+    image: nginx:1.27.3-alpine
+    container_name: filmoteka-web
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    volumes:
+      - .:/var/www:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - backend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    image: filmoteka/app:1.0.0
+    container_name: filmoteka-app
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      # Внутри контейнера БД доступна по имени сервиса, а не по localhost.
+      DB_HOST: db
+      DB_PORT: "3306"
+      STORAGE_DIR: /var/www/storage
+      UPLOAD_DIR: /var/www/storage/uploads
+      SEED_ON_START: "${SEED_ON_START:-1}"
+    volumes:
+      # Код монтируется read-only: изменения видны без пересборки, но контейнер
+      # не может изменить исходники. Запись разрешена только в storage/.
+      - ./:/var/www:ro
+      - ./storage:/var/www/storage
+    networks:
+      - backend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "SCRIPT_NAME=/ping SCRIPT_FILENAME=/ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+
+  db:
+    image: mariadb:11.4.5
+    container_name: filmoteka-db
+    # Порт наружу не публикуется: БД доступна только внутри сети backend.
+    # Для отладки можно раскомментировать строку ниже, но не в production.
+    # ports:
+    #   - "127.0.0.1:3307:3306"
+    environment:
+      MARIADB_DATABASE: "${DB_DATABASE:-filmoteka}"
+      MARIADB_USER: "${DB_USERNAME:-filmoteka}"
+      MARIADB_PASSWORD: "${DB_PASSWORD:-filmoteka_secret}"
+      MARIADB_ROOT_PASSWORD: "${DB_ROOT_PASSWORD:-root_secret}"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/migrations:/docker-entrypoint-initdb.d/migrations:ro
+    networks:
+      - backend
+    restart: unless-stopped
+    healthcheck:
+      # Healthcheck ждёт не «процесс запущен», а готовность принимать запросы
+      # и наличие созданной базы — от него зависит запуск app.
+      test:
+        [
+          "CMD-SHELL",
+          "healthcheck.sh --connect --innodb_initialized --database=${DB_DATABASE:-filmoteka} || exit 1",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # Тестовая БД: отдельный экземпляр, чтобы прогон PHPUnit не затрагивал рабочие данные.
+  db_test:
+    image: mariadb:11.4.5
+    container_name: filmoteka-db-test
+    environment:
+      MARIADB_DATABASE: "${DB_TEST_DATABASE:-filmoteka_test}"
+      MARIADB_USER: "${DB_USERNAME:-filmoteka}"
+      MARIADB_PASSWORD: "${DB_PASSWORD:-filmoteka_secret}"
+      MARIADB_ROOT_PASSWORD: "${DB_ROOT_PASSWORD:-root_secret}"
+    networks:
+      - backend
+    profiles:
+      - test
+    healthcheck:
+      test: ["CMD-SHELL", "healthcheck.sh --connect --innodb_initialized || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # Одноразовый прогон PHPUnit внутри контейнера: docker compose --profile test run --rm app_test
+  app_test:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    image: filmoteka/app:1.0.0
+    container_name: filmoteka-app-test
+    depends_on:
+      db_test:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      APP_ENV: test
+      DB_HOST: db_test
+      DB_PORT: "3306"
+      DB_DATABASE: "${DB_TEST_DATABASE:-filmoteka_test}"
+      STORAGE_DIR: /var/www/storage
+      CACHE_ENABLED: "0"
+      CATALOG_CACHE_ENABLED: "0"
+      SEED_ON_START: "0"
+    entrypoint: ["sh", "-c"]
+    command: ["composer install --no-interaction --quiet && php bin/console migrate && vendor/bin/phpunit --colors=never"]
+    volumes:
+      - ./:/var/www
+    networks:
+      - backend
+    profiles:
+      - test
+
+networks:
+  backend:
+    driver: bridge
+    internal: false
+
+volumes:
+  db_data:
+    name: filmoteka_db_data
