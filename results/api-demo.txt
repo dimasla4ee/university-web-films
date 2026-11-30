@@ -1,0 +1,90 @@
+# Демонстрация работы API (фактические ответы)
+Дата: 11.12.2026 11:32
+Base URL: http://127.0.0.1:8080
+
+## 1. Публичный каталог (200), пагинация
+
+$ curl -X GET http://127.0.0.1:8080/api/v1/movies?per_page=2&sort=rating&direction=desc
+HTTP/1.1 200 OK
+  X-Request-Id: 15ab3a946988a7ca
+  ETag: "6a1f898d0d49e21654a0e3fd2a264e3c"
+{"data":[{"id":5,"title":"Список Шиндлера","slug":"spisok-shindlera","description":"Учебное описание фильма «Список Шиндлера» (1993). Жанры: Драма.","year":1993,"duration_minutes":195,"poster_path":null,"average_rating":10,"ratings_count":1,"comments_count":2,"genres":[{"id":1,"name":"Драма","slug":"drama"}],"created_at":"2026-12-11 11:26:33","updated_at":"2026-12-11 11:32:43"},{"id":8,"title":"Матрица","slug":"matrica","description":"Учебное описание фильма «Матрица» (1999). Жанры: Фантастика.","year":1999,"duration_minutes":136,"poster_path":null,"average_rating":10,"ratings_count":1,"comments_count":2,"genres":[{"id":3,"name":"Фантастика","slug":"sci-fi"}],"created_at":"2026-12-11 11:26:33","updated_at":"2026-12-11 11:26:33"}],"meta":{"page":1,"per_page":2,"t
+
+## 2. Негативный сценарий: per_page > 50 (422)
+
+$ curl -X GET http://127.0.0.1:8080/api/v1/movies?per_page=51
+HTTP/1.1 422 Unknown Status Code
+  X-Request-Id: 7e4404e98cc19be9
+{"error":{"code":"validation_failed","message":"Данные не прошли проверку","details":{"errors":{"per_page":"Параметр per_page должен быть целым числом от 1 до 50"}},"request_id":"7e4404e98cc19be9"}}
+
+## 3. Негативный сценарий: недопустимое поле сортировки (422)
+
+$ curl -X GET http://127.0.0.1:8080/api/v1/movies?sort=password_hash
+HTTP/1.1 422 Unknown Status Code
+  X-Request-Id: d750413d46ed8ffa
+{"error":{"code":"validation_failed","message":"Данные не прошли проверку","details":{"errors":{"sort":"Сортировка разрешена только по полям: title, year, rating, created_at, comments_count"}},"request_id":"d750413d46ed8ffa"}}
+
+## 4. SQL-инъекция в поиске: запрос не падает и не возвращает данные (200, пусто)
+
+$ curl -X GET http://127.0.0.1:8080/api/v1/movies?search=%27%20OR%201%3D1%20--
+HTTP/1.1 200 OK
+  X-Request-Id: da672f21eb175d24
+  ETag: "4f53cda18c2baa0c0354bb5f9a3ecbe5"
+{"data":[],"meta":{"page":1,"per_page":10,"total":0,"total_pages":0,"sort":"title","direction":"asc","search":"' OR 1=1 --","genre":null},"links":{"self":"/api/v1/movies?search=%27+OR+1%3D1+--&page=1","first":"/api/v1/movies?search=%27+OR+1%3D1+--&page=1","prev":"","next":"","last":"/api/v1/movies?search=%27+OR+1%3D1+--&page=1"}}
+
+## 5. Вход пользователя (200): cookie сессии + CSRF-токен
+
+$ curl -X POST http://127.0.0.1:8080/api/v1/auth/login
+HTTP/1.1 200 OK
+  X-Request-Id: f185baab17fd74e1
+{"data":{"user":{"id":3,"email":"anna@filmoteka.test","username":"anna","display_name":"Anna","role":"user","avatar_path":null,"bio":null,"created_at":"2026-12-11 11:26:33"},"token":"7065c8cf82094091ddbe5e4cb538ec35c03b2519acf72068d2b6c9e6e6e25132"}}
+CSRF-токен: 7065c8cf82094091…
+
+## 6. Создание комментария без CSRF-токена (403)
+
+$ curl -X POST http://127.0.0.1:8080/api/v1/movies/1/comments
+HTTP/1.1 403 Forbidden
+  X-Request-Id: eb764c0a2479da64
+{"error":{"code":"forbidden","message":"CSRF-токен отсутствует или недействителен","details":[],"request_id":"eb764c0a2479da64"}}
+
+## 7. Создание комментария с CSRF-токеном (201)
+
+$ curl -X POST http://127.0.0.1:8080/api/v1/movies/1/comments
+HTTP/1.1 201 Created
+  X-Request-Id: bab7cf29afa0a7e3
+  Location: /api/v1/comments/35
+{"data":{"id":35,"movie_id":1,"movie_title":"Побег из Шоушенка","user_id":3,"author":"Anna","body":"Комментарий с корректным CSRF-токеном","status":"published","created_at":"2026-12-11T11:32:52+00:00","updated_at":"2026-12-11T11:32:52+00:00"}}
+
+## 8. Негативный сценарий: чужой комментарий (IDOR, 403)
+
+$ curl -X PATCH http://127.0.0.1:8080/api/v1/comments/1
+HTTP/1.1 403 Forbidden
+  X-Request-Id: 68f2a87a368322a8
+{"error":{"code":"forbidden","message":"Можно изменять только собственные комментарии","details":[],"request_id":"68f2a87a368322a8"}}
+
+## 9. Удаление своего комментария (204, тело отсутствует)
+
+$ curl -X DELETE http://127.0.0.1:8080/api/v1/comments/35
+HTTP/1.1 204 No Content
+  X-Request-Id: 2e4587a2aaeb1275
+
+
+## 10. Негативный сценарий: комментарий без авторизации (401)
+401
+{"error":{"code":"unauthorized","message":"Требуется аутентификация","details":[],"request_id":"aaa179fb68005e06"}}
+
+## 11. Ограничение попыток входа: 6 неверных паролей подряд (429)
+  попытка 1 → HTTP 401
+  попытка 2 → HTTP 401
+  попытка 3 → HTTP 401
+  попытка 4 → HTTP 401
+  попытка 5 → HTTP 401
+  попытка 6 → HTTP 429
+  тело ответа: {"error":{"code":"rate_limited","message":"Слишком много неудачных попыток входа. Повторите позже.","details":{"retry_after":298},"request_id":"f65292eaae486f60"}}
+
+## 12. Условный GET по ETag (304)
+ETag каталога: "d032d0416c7e19092c805fa492a11d7f"
+HTTP/1.1 304 Not Modified
+  размер тела: 210 байт
+
+Готово. Результаты сохранены в results/api-demo.txt

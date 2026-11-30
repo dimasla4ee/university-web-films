@@ -1,0 +1,26 @@
+=== docker compose config (фрагмент, в среде без Docker) ===
+Команда: docker compose config --quiet
+Ожидается: вывод отсутствует, exit code 0
+
+=== YAML-валидация compose.yaml (альтернативная проверка синтаксиса) ===
+name: filmoteka
+  сервис web: image=nginx:1.27.3-alpine build=нет profiles=[] healthcheck=есть
+  сервис app: image=filmoteka/app:1.0.0 build=да profiles=[] healthcheck=есть
+  сервис db: image=mariadb:11.4.5 build=нет profiles=[] healthcheck=есть
+  сервис db_test: image=mariadb:11.4.5 build=нет profiles=['test'] healthcheck=есть
+  сервис app_test: image=filmoteka/app:1.0.0 build=да profiles=['test'] healthcheck=нет
+networks: ['backend']
+volumes: ['db_data']
+YAML корректен, обязательные ключи присутствуют
+
+=== Проверка Dockerfile ===
+FROM php:8.2.27-fpm-alpine3.21
+HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=5 \
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["php-fpm"]
+
+=== Проверка .dockerignore / .gitignore ===
+.dockerignore:18
+.gitignore:24
+.gitignore:.env
+.dockerignore:.env
