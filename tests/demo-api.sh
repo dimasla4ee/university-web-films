@@ -21,7 +21,7 @@ call() { # method path [json] [extra-header]
     status=$(head -1 /tmp/head.txt | tr -d '\r')
     log "$status"
     grep -i -E "^(etag|retry-after|location|x-request-id):" /tmp/head.txt | tr -d '\r' | sed 's/^/  /' | tee -a "$OUT"
-    head -c 900 /tmp/body.txt | tee -a "$OUT"
+    head -c 500 /tmp/body.txt | tee -a "$OUT"
     log ""
 }
 

@@ -10,6 +10,15 @@ namespace Filmoteka\Infrastructure\Http;
  */
 final class Response
 {
+    /** Стандартные фразы для кодов, которые SAPI без явного указания не знает. */
+    private const REASONS = [
+        422 => 'Unprocessable Entity',
+        429 => 'Too Many Requests',
+        503 => 'Service Unavailable',
+        409 => 'Conflict',
+        405 => 'Method Not Allowed',
+    ];
+
     /** @param array<string, string> $headers */
     private function __construct(
         public readonly int $status,
@@ -94,6 +103,14 @@ final class Response
     {
         if (!headers_sent()) {
             http_response_code($this->status);
+            // Для статусов, отсутствующих в SAPI-таблице (422, 429), добавляем
+            // стандартную фразу: иначе сервер пишет «Unknown Status Code».
+            if (function_exists('http_response_code') && !in_array($this->status, [200, 201, 204, 301, 302, 304, 400, 401, 403, 404, 405, 409, 500, 503], true)) {
+                $reason = self::REASONS[$this->status] ?? '';
+                if ($reason !== '') {
+                    header(sprintf('HTTP/1.1 %d %s', $this->status, $reason), true, $this->status);
+                }
+            }
             foreach ($this->headers as $name => $value) {
                 header($name . ': ' . $value);
             }

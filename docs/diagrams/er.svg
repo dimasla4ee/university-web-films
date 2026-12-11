@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="780" viewBox="0 0 1180 780" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1180" height="780" fill="#ffffff"/>
+  <text x="590" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#111">ER-диаграмма базы данных киносервиса</text>
+  <text x="590" y="58" text-anchor="middle" font-size="14" fill="#555">users, movies, genres, movie_genres, comments, ratings, watch_history</text>
+
+  <!-- users -->
+  <g>
+    <rect x="30" y="90" width="250" height="250" rx="8" fill="#f4f6fb" stroke="#2b4c7e" stroke-width="2"/>
+    <rect x="30" y="90" width="250" height="32" rx="8" fill="#2b4c7e"/>
+    <text x="155" y="112" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">users</text>
+    <text x="44" y="146" font-size="12.5" fill="#111">PK  id  INT UNSIGNED</text>
+    <text x="44" y="166" font-size="12.5" fill="#111">UK  email  VARCHAR(190)</text>
+    <text x="44" y="186" font-size="12.5" fill="#111">UK  username  VARCHAR(50)</text>
+    <text x="44" y="206" font-size="12.5" fill="#111">password_hash  VARCHAR(255)</text>
+    <text x="44" y="226" font-size="12.5" fill="#111">role  ENUM(user,moderator,admin)</text>
+    <text x="44" y="246" font-size="12.5" fill="#111">display_name, bio, avatar_path</text>
+    <text x="44" y="266" font-size="12.5" fill="#111">is_active  TINYINT(1)</text>
+    <text x="44" y="286" font-size="12.5" fill="#111">created_at, updated_at</text>
+    <text x="44" y="316" font-size="11.5" fill="#7a3b00">CK: role IN (...)</text>
+  </g>
+
+  <!-- movies -->
+  <g>
+    <rect x="460" y="90" width="270" height="286" rx="8" fill="#f4f6fb" stroke="#1f7a4d" stroke-width="2"/>
+    <rect x="460" y="90" width="270" height="32" rx="8" fill="#1f7a4d"/>
+    <text x="595" y="112" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">movies</text>
+    <text x="474" y="146" font-size="12.5" fill="#111">PK  id  INT UNSIGNED</text>
+    <text x="474" y="166" font-size="12.5" fill="#111">UK  slug  VARCHAR(200)</text>
+    <text x="474" y="186" font-size="12.5" fill="#111">title  VARCHAR(200)</text>
+    <text x="474" y="206" font-size="12.5" fill="#111">description  TEXT</text>
+    <text x="474" y="226" font-size="12.5" fill="#111">year  SMALLINT UNSIGNED</text>
+    <text x="474" y="246" font-size="12.5" fill="#111">duration_minutes  SMALLINT</text>
+    <text x="474" y="266" font-size="12.5" fill="#111">poster_path  VARCHAR(255)</text>
+    <text x="474" y="286" font-size="12.5" fill="#111">average_rating  DECIMAL(4,2)</text>
+    <text x="474" y="306" font-size="12.5" fill="#111">ratings_count, comments_count</text>
+    <text x="474" y="326" font-size="12.5" fill="#111">created_at, updated_at, version</text>
+    <text x="474" y="352" font-size="11.5" fill="#7a3b00">CK: year 1888–2100, rating 0–10</text>
+  </g>
+
+  <!-- genres -->
+  <g>
+    <rect x="880" y="90" width="250" height="140" rx="8" fill="#f4f6fb" stroke="#8a5a00" stroke-width="2"/>
+    <rect x="880" y="90" width="250" height="32" rx="8" fill="#8a5a00"/>
+    <text x="1005" y="112" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">genres</text>
+    <text x="894" y="146" font-size="12.5" fill="#111">PK  id  SMALLINT UNSIGNED</text>
+    <text x="894" y="166" font-size="12.5" fill="#111">UK  name  VARCHAR(50)</text>
+    <text x="894" y="186" font-size="12.5" fill="#111">UK  slug  VARCHAR(50)</text>
+    <text x="894" y="210" font-size="11.5" fill="#555">5 жанров в демо-данных</text>
+  </g>
+
+  <!-- movie_genres -->
+  <g>
+    <rect x="880" y="290" width="250" height="130" rx="8" fill="#fff7e6" stroke="#8a5a00" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="1005" y="316" text-anchor="middle" font-size="14" font-weight="700" fill="#8a5a00">movie_genres (M:N)</text>
+    <text x="894" y="344" font-size="12.5" fill="#111">PK, FK  movie_id → movies.id</text>
+    <text x="894" y="364" font-size="12.5" fill="#111">PK, FK  genre_id → genres.id</text>
+    <text x="894" y="388" font-size="11.5" fill="#7a3b00">ON DELETE CASCADE (movie)</text>
+    <text x="894" y="406" font-size="11.5" fill="#7a3b00">ON DELETE RESTRICT (genre)</text>
+  </g>
+
+  <!-- comments -->
+  <g>
+    <rect x="30" y="430" width="250" height="200" rx="8" fill="#f4f6fb" stroke="#8c2f39" stroke-width="2"/>
+    <rect x="30" y="430" width="250" height="32" rx="8" fill="#8c2f39"/>
+    <text x="155" y="452" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">comments</text>
+    <text x="44" y="486" font-size="12.5" fill="#111">PK  id  INT UNSIGNED</text>
+    <text x="44" y="506" font-size="12.5" fill="#111">FK  movie_id → movies.id</text>
+    <text x="44" y="526" font-size="12.5" fill="#111">FK  user_id → users.id</text>
+    <text x="44" y="546" font-size="12.5" fill="#111">body  VARCHAR(2000)</text>
+    <text x="44" y="566" font-size="12.5" fill="#111">status  ENUM(published,hidden,pending)</text>
+    <text x="44" y="586" font-size="12.5" fill="#111">created_at, updated_at</text>
+    <text x="44" y="610" font-size="11.5" fill="#555">IDX (movie_id,status,created_at)</text>
+  </g>
+
+  <!-- ratings -->
+  <g>
+    <rect x="460" y="430" width="270" height="200" rx="8" fill="#f4f6fb" stroke="#5b3a8c" stroke-width="2"/>
+    <rect x="460" y="430" width="270" height="32" rx="8" fill="#5b3a8c"/>
+    <text x="595" y="452" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">ratings</text>
+    <text x="474" y="486" font-size="12.5" fill="#111">PK  id  INT UNSIGNED</text>
+    <text x="474" y="506" font-size="12.5" fill="#111">FK  movie_id → movies.id</text>
+    <text x="474" y="526" font-size="12.5" fill="#111">FK  user_id → users.id</text>
+    <text x="474" y="546" font-size="12.5" fill="#111">score  TINYINT UNSIGNED</text>
+    <text x="474" y="566" font-size="12.5" fill="#111">created_at, updated_at</text>
+    <text x="474" y="592" font-size="11.5" fill="#7a3b00">UK (user_id, movie_id) — одна оценка</text>
+    <text x="474" y="610" font-size="11.5" fill="#7a3b00">CK: score BETWEEN 1 AND 10</text>
+  </g>
+
+  <!-- watch_history -->
+  <g>
+    <rect x="880" y="470" width="250" height="160" rx="8" fill="#f4f6fb" stroke="#0f6a7a" stroke-width="2"/>
+    <rect x="880" y="470" width="250" height="32" rx="8" fill="#0f6a7a"/>
+    <text x="1005" y="492" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">watch_history</text>
+    <text x="894" y="526" font-size="12.5" fill="#111">PK  id  BIGINT UNSIGNED</text>
+    <text x="894" y="546" font-size="12.5" fill="#111">FK  user_id → users.id</text>
+    <text x="894" y="566" font-size="12.5" fill="#111">FK  movie_id → movies.id</text>
+    <text x="894" y="586" font-size="12.5" fill="#111">position_seconds, watched_at</text>
+    <text x="894" y="610" font-size="11.5" fill="#555">IDX (user_id, watched_at)</text>
+  </g>
+
+  <!-- связи -->
+  <g stroke="#333" stroke-width="1.8" fill="none">
+    <!-- users -> comments -->
+    <path d="M155 340 L155 430"/>
+    <!-- movies -> comments -->
+    <path d="M460 380 L420 380 L420 500 L280 500"/>
+    <!-- users -> ratings -->
+    <path d="M280 300 L370 300 L370 520 L460 520"/>
+    <!-- movies -> ratings -->
+    <path d="M595 376 L595 430"/>
+    <!-- movies -> movie_genres -->
+    <path d="M730 300 L880 330"/>
+    <!-- genres -> movie_genres -->
+    <path d="M1005 230 L1005 290"/>
+    <!-- users -> watch_history (верхний и правый коридор, вне таблиц) -->
+    <path d="M280 118 L400 118 L400 76 L1150 76 L1150 550 L1130 550"/>
+    <!-- movies -> watch_history (правый коридор) -->
+    <path d="M730 245 L820 245 L820 690 L960 690 L960 630"/>
+  </g>
+  <g font-size="12" fill="#111">
+    <text x="163" y="392">1</text><text x="163" y="422">N</text>
+    <text x="426" y="370">1</text><text x="290" y="492">N</text>
+    <text x="282" y="292">1</text><text x="450" y="512">N</text>
+    <text x="603" y="410">1</text><text x="603" y="426">N</text>
+    <text x="740" y="300">1</text><text x="870" y="336">N</text>
+    <text x="1013" y="252">1</text><text x="1013" y="282">N</text>
+    <text x="290" y="112">1</text><text x="1140" y="540">N</text>
+    <text x="742" y="238">1</text><text x="952" y="682">N</text>
+  </g>
+  <text x="590" y="752" text-anchor="middle" font-size="12.5" fill="#555">PK — первичный ключ, FK — внешний ключ, UK — уникальный ключ, CK — проверка, IDX — вторичный индекс</text>
+</svg>

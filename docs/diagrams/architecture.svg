@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="700" viewBox="0 0 1120 700" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1120" height="700" fill="#ffffff"/>
+  <text x="560" y="36" text-anchor="middle" font-size="22" font-weight="700" fill="#111">Слоистая архитектура киносервиса</text>
+
+  <!-- Presentation -->
+  <rect x="60" y="70" width="1000" height="110" rx="10" fill="#eef4ff" stroke="#2b4c7e" stroke-width="2"/>
+  <text x="80" y="98" font-size="16" font-weight="700" fill="#2b4c7e">Presentation</text>
+  <text x="80" y="122" font-size="13" fill="#111">templates/ (HTML + экранирование $e()) · public/assets (CSS, JS) · public/index.php (front controller)</text>
+  <text x="80" y="146" font-size="12.5" fill="#555">Отвечает только за вывод. Не содержит SQL и бизнес-правил.</text>
+  <text x="80" y="168" font-size="12.5" fill="#555">CSP запрещает inline-скрипты, JS подключается файлом.</text>
+
+  <!-- Infrastructure -->
+  <rect x="60" y="205" width="1000" height="150" rx="10" fill="#eefaf1" stroke="#1f7a4d" stroke-width="2"/>
+  <text x="80" y="233" font-size="16" font-weight="700" fill="#1f7a4d">Infrastructure</text>
+  <text x="80" y="257" font-size="13" fill="#111">Http (Router, Request, Response, ExceptionHandler) · Controller (WebController, ApiController)</text>
+  <text x="80" y="279" font-size="13" fill="#111">Persistence (Database, Pdo*Repository, CachedMovieRepository) · Cache (FileCache) · Logging (FileLogger)</text>
+  <text x="80" y="301" font-size="13" fill="#111">Security (SessionManager, CsrfGuard, RateLimiter, LoginThrottle, PosterUploader, PasswordPolicy)</text>
+  <text x="80" y="330" font-size="12.5" fill="#555">Реализует порты, объявленные в Domain. Здесь и только здесь находится SQL и работа с HTTP/файлами.</text>
+
+  <!-- Application -->
+  <rect x="60" y="380" width="1000" height="120" rx="10" fill="#fff9ec" stroke="#8a5a00" stroke-width="2"/>
+  <text x="80" y="408" font-size="16" font-weight="700" fill="#8a5a00">Application</text>
+  <text x="80" y="432" font-size="13" fill="#111">MovieService · CommentService · AuthService · Validator · доменные исключения</text>
+  <text x="80" y="456" font-size="12.5" fill="#555">Бизнес-правила: нормализация пагинации, проверка владельца комментария (IDOR), права ролей,</text>
+  <text x="80" y="476" font-size="12.5" fill="#555">ограничение частоты, валидация. Зависимости — только через интерфейсы (DI через конструктор).</text>
+
+  <!-- Domain -->
+  <rect x="60" y="525" width="1000" height="110" rx="10" fill="#f7f0ff" stroke="#5b3a8c" stroke-width="2"/>
+  <text x="80" y="553" font-size="16" font-weight="700" fill="#5b3a8c">Domain</text>
+  <text x="80" y="577" font-size="13" fill="#111">Movie · Comment · Genre · User · MovieFilter · MovieDraft · Page · Pagination</text>
+  <text x="80" y="601" font-size="13" fill="#111">MovieRepositoryInterface · CommentRepositoryInterface · RatingRepositoryInterface · UserRepositoryInterface</text>
+  <text x="80" y="623" font-size="12.5" fill="#555">Чистый PHP: не знает о PDO, HTTP и шаблонах. Не зависит ни от одного другого слоя.</text>
+
+  <!-- arrows -->
+  <g stroke="#333" stroke-width="2" marker-end="url(#a)">
+    <defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#333"/></marker></defs>
+    <path d="M100 180 L100 205"/>
+    <path d="M100 355 L100 380"/>
+    <path d="M100 500 L100 525"/>
+  </g>
+  <text x="115" y="196" font-size="11.5" fill="#333">вызов</text>
+  <text x="115" y="372" font-size="11.5" fill="#333">вызов</text>
+  <text x="115" y="517" font-size="11.5" fill="#333">зависит от интерфейсов</text>
+  <text x="560" y="672" text-anchor="middle" font-size="12.5" fill="#555">Композиция зависимостей — config/container.php; направление зависимостей всегда внутрь, к Domain</text>
+</svg>

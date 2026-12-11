@@ -6,7 +6,7 @@ Configuration: /home/user/filmoteka/phpunit.xml
 
 ................                                                  16 / 16 (100%)
 
-Time: 00:00.067, Memory: 8.00 MB
+Time: 00:00.048, Memory: 8.00 MB
 
 OK (16 tests, 32 assertions)
 
@@ -18,7 +18,7 @@ Configuration: /home/user/filmoteka/phpunit.xml
 
 ................................................                  48 / 48 (100%)
 
-Time: 00:18.192, Memory: 20.00 MB
+Time: 00:18.013, Memory: 20.00 MB
 
 OK (48 tests, 141 assertions)
 
@@ -30,77 +30,6 @@ Configuration: /home/user/filmoteka/phpunit.xml
 
 ................................................................  64 / 64 (100%)
 
-Time: 00:17.996, Memory: 20.00 MB
+Time: 00:18.032, Memory: 20.00 MB
 
 OK (64 tests, 173 assertions)
-PHPUnit 11.5.58 by Sebastian Bergmann and contributors.
-
-Available tests:
- - Filmoteka\Tests\Unit\MovieServiceTest::успешный_поиск_возвращает_совпадения
- - Filmoteka\Tests\Unit\MovieServiceTest::поиск_без_совпадений_возвращает_пустую_страницу
- - Filmoteka\Tests\Unit\MovieServiceTest::несуществующий_идентификатор_даёт_NotFoundException
- - Filmoteka\Tests\Unit\MovieServiceTest::отрицательный_идентификатор_даёт_NotFoundException
- - Filmoteka\Tests\Unit\MovieServiceTest::ошибка_репозитория_пробрасывается_наверх
- - Filmoteka\Tests\Unit\MovieServiceTest::недопустимая_пагинация_даёт_422
- - Filmoteka\Tests\Unit\MovieServiceTest::нулевая_страница_отклоняется
- - Filmoteka\Tests\Unit\MovieServiceTest::сортировка_по_неразрешённому_полю_отклоняется
- - Filmoteka\Tests\Unit\MovieServiceTest::пагинация_разбивает_результат
- - Filmoteka\Tests\Unit\MovieServiceTest::сортировка_по_году_по_убыванию
- - Filmoteka\Tests\Unit\MovieServiceTest::фильтр_по_жанру_работает_по_slug
- - Filmoteka\Tests\Unit\MovieServiceTest::создание_фильма_валидирует_поля
- - Filmoteka\Tests\Unit\MovieServiceTest::создание_фильма_с_неизвестным_жанром_отклоняется
- - Filmoteka\Tests\Unit\MovieServiceTest::создание_корректного_фильма_сохраняет_жанры
- - Filmoteka\Tests\Unit\MovieServiceTest::частичное_обновление_сохраняет_остальные_поля
- - Filmoteka\Tests\Unit\MovieServiceTest::удаление_существующего_фильма
- - Filmoteka\Tests\Integration\ApiTest::каталог_доступен_без_авторизации
- - Filmoteka\Tests\Integration\ApiTest::карточка_несуществующего_фильма_404_в_едином_формате
- - Filmoteka\Tests\Integration\ApiTest::per_page_больше_50_даёт_422
- - Filmoteka\Tests\Integration\ApiTest::недопустимое_поле_сортировки_отклоняется
- - Filmoteka\Tests\Integration\ApiTest::поиск_и_фильтр_по_жанру
- - Filmoteka\Tests\Integration\ApiTest::создание_фильма_без_авторизации_401
- - Filmoteka\Tests\Integration\ApiTest::создание_фильма_обычным_пользователем_403
- - Filmoteka\Tests\Integration\ApiTest::создание_фильма_модератором_с_csrf_201
- - Filmoteka\Tests\Integration\ApiTest::создание_фильма_без_csrf_403
- - Filmoteka\Tests\Integration\ApiTest::невалидные_данные_создания_дают_422
- - Filmoteka\Tests\Integration\ApiTest::создание_комментария_и_удаление_своего
- - Filmoteka\Tests\Integration\ApiTest::чужой_комментарий_изменить_нельзя_403
- - Filmoteka\Tests\Integration\ApiTest::модератор_может_скрыть_чужой_комментарий
- - Filmoteka\Tests\Integration\ApiTest::etag_условный_запрос_возвращает_304
- - Filmoteka\Tests\Integration\ApiTest::оценка_вне_диапазона_422
- - Filmoteka\Tests\Integration\ApiTest::повторная_оценка_обновляет_а_не_дублирует
- - Filmoteka\Tests\Integration\ApiTest::вход_с_неверным_паролем_401_и_без_раскрытия_деталей
- - Filmoteka\Tests\Integration\ApiTest::ответ_входа_не_содержит_хеша_пароля
- - Filmoteka\Tests\Integration\ApiTest::метод_не_поддерживается_405
- - Filmoteka\Tests\Integration\DatabaseTest::каталог_из_двух_фильмов_выполняет_три_запроса_без_n_plus_1
- - Filmoteka\Tests\Integration\DatabaseTest::число_запросов_не_растёт_с_размером_страницы
- - Filmoteka\Tests\Integration\DatabaseTest::уникальность_оценки_на_уровне_бд
- - Filmoteka\Tests\Integration\DatabaseTest::атомарный_upsert_оценки_обновляет_среднее
- - Filmoteka\Tests\Integration\DatabaseTest::транзакция_откатывается_при_ошибке
- - Filmoteka\Tests\Integration\DatabaseTest::проверка_диапазона_оценки_на_уровне_бд
- - Filmoteka\Tests\Integration\DatabaseTest::запрос_фильмов_с_жанрами_и_агрегатами
- - Filmoteka\Tests\Integration\DatabaseTest::топ_фильмов_с_порогом_голосов
- - Filmoteka\Tests\Integration\DatabaseTest::фильмы_без_комментариев_находятся_left_join
- - Filmoteka\Tests\Integration\DatabaseTest::explain_использует_составной_индекс_для_комментариев_фильма
- - Filmoteka\Tests\Integration\DatabaseTest::explain_для_уникального_ключа_оценки_не_делает_полный_проход
- - Filmoteka\Tests\Integration\DatabaseTest::активность_пользователей_по_комментариям
- - Filmoteka\Tests\Integration\SecurityTest::sql_инъекция_в_поиске_не_ломает_запрос_и_не_раскрывает_данные
- - Filmoteka\Tests\Integration\SecurityTest::sql_инъекция_в_форме_входа_не_даёт_доступа
- - Filmoteka\Tests\Integration\SecurityTest::xss_в_комментарии_экранируется_при_выводе
- - Filmoteka\Tests\Integration\SecurityTest::csrf_запрос_без_токена_отклоняется
- - Filmoteka\Tests\Integration\SecurityTest::csrf_чужой_токен_отклоняется
- - Filmoteka\Tests\Integration\SecurityTest::idor_чужой_комментарий_удалить_нельзя
- - Filmoteka\Tests\Integration\SecurityTest::неверный_пароль_и_отсутствующий_пользователь_дают_одинаковый_ответ
- - Filmoteka\Tests\Integration\SecurityTest::ограничение_попыток_входа_срабатывает
- - Filmoteka\Tests\Integration\SecurityTest::успешный_вход_сбрасывает_счётчик_попыток
- - Filmoteka\Tests\Integration\SecurityTest::слабый_пароль_отклоняется
- - Filmoteka\Tests\Integration\SecurityTest::пароль_хранится_только_в_виде_хеша
- - Filmoteka\Tests\Integration\SecurityTest::регистрация_с_существующим_email_даёт_409
- - Filmoteka\Tests\Integration\SecurityTest::api_не_раскрывает_служебные_поля_пользователя
- - Filmoteka\Tests\Integration\SecurityTest::заголовки_безопасности_присутствуют
- - Filmoteka\Tests\Integration\SecurityTest::недопустимый_файл_постера_отклоняется
- - Filmoteka\Tests\Integration\SecurityTest::exceed_размера_постера_отклоняется
- - Filmoteka\Tests\Integration\SecurityTest::журнал_не_содержит_секретов
-
-=== Команды и окружение ===
-PHP 8.4.11 (cli) (built: Aug 28 2025 02:26:14) (NTS gcc 14.2.0)
-11.4.5-MariaDB

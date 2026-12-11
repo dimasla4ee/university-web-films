@@ -1,0 +1,54 @@
+# CI для киносервиса (дополнительное задание работы № 5).
+stages: [lint, test, build]
+
+variables:
+  DB_HOST: mariadb
+  DB_DATABASE: filmoteka_test
+  DB_USERNAME: filmoteka
+  DB_PASSWORD: filmoteka_ci
+  CACHE_ENABLED: "0"
+
+lint:
+  stage: lint
+  image: php:8.2-cli-alpine
+  before_script:
+    - apk add --no-cache git unzip
+    - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+  script:
+    - composer install --no-interaction --no-progress
+    - find src config public bin -name '*.php' -print0 | xargs -0 -n1 php -l
+
+test:
+  stage: test
+  image: php:8.2-cli-alpine
+  services:
+    - name: mariadb:11.4.5
+      alias: mariadb
+  variables:
+    MARIADB_DATABASE: filmoteka_test
+    MARIADB_USER: filmoteka
+    MARIADB_PASSWORD: filmoteka_ci
+    MARIADB_ROOT_PASSWORD: root_ci
+  before_script:
+    - apk add --no-cache git unzip oniguruma-dev libpng-dev libjpeg-turbo-dev freetype-dev
+    - docker-php-ext-install pdo_mysql mbstring gd
+    - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+    - composer install --no-interaction --no-progress
+    - php bin/console migrate
+  script:
+    - vendor/bin/phpunit --colors=never --testsuite Unit
+    - vendor/bin/phpunit --colors=never --testsuite Integration
+  artifacts:
+    when: always
+    paths:
+      - results/
+
+build:
+  stage: build
+  image: docker:27-cli
+  services:
+    - docker:27-dind
+  script:
+    - docker build -f docker/php/Dockerfile -t filmoteka/app:$CI_COMMIT_SHORT_SHA .
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "refactor/architecture"

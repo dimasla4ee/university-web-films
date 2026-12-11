@@ -75,7 +75,7 @@ final class ApiController
                 'search'    => $filter->search,
                 'genre'     => $filter->genre,
             ],
-            'links' => $this->links($request, $page),
+            'links' => $this->links($filter, $page),
         ], 200, ['ETag' => $etag, 'Cache-Control' => 'private, max-age=60']);
     }
 
@@ -294,17 +294,25 @@ final class ApiController
     }
 
     /** @return array<string, string> */
-    private function links(Request $request, Page $page): array
+    private function links(\Filmoteka\Domain\Movie\MovieFilter $filter, Page $page): array
     {
-        $base = '/api/v1/movies?' . http_build_query(array_diff_key($request->query, ['page' => null]));
-        $sep = str_contains($base, '?') && !str_ends_with($base, '?') ? '&' : '';
+        // Ссылки формируются только из параметров, прошедших валидацию в MovieService:
+        // произвольные значения запроса в URL ответа не попадают.
+        $query = http_build_query(array_filter([
+            'search'    => $filter->search,
+            'genre'     => $filter->genre,
+            'sort'      => $filter->sort,
+            'direction' => $filter->direction,
+            'per_page'  => $filter->perPage,
+        ], static fn ($v): bool => $v !== null && $v !== ''));
+        $base = '/api/v1/movies?' . $query;
 
         return [
-            'self'  => $base . $sep . 'page=' . $page->page,
-            'first' => $base . $sep . 'page=1',
-            'prev'  => $page->hasPrev() ? $base . $sep . 'page=' . ($page->page - 1) : '',
-            'next'  => $page->hasNext() ? $base . $sep . 'page=' . ($page->page + 1) : '',
-            'last'  => $base . $sep . 'page=' . max(1, $page->totalPages()),
+            'self'  => $base . '&page=' . $page->page,
+            'first' => $base . '&page=1',
+            'prev'  => $page->hasPrev() ? $base . '&page=' . ($page->page - 1) : '',
+            'next'  => $page->hasNext() ? $base . '&page=' . ($page->page + 1) : '',
+            'last'  => $base . '&page=' . max(1, $page->totalPages()),
         ];
     }
 
