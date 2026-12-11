@@ -24,3 +24,20 @@ CMD ["php-fpm"]
 .gitignore:24
 .gitignore:.env
 .dockerignore:.env
+
+=== Проверки, выполненные на стенде (без Docker) ===
+$ composer validate --no-check-publish
+./composer.json is valid
+
+$ find src config public bin tests -name '*.php' -print0 | xargs -0 -n1 php -l | grep -v 'No syntax errors'
+(файлов проверено: 75, синтаксических ошибок: 0)
+
+$ mariadb-dump --socket=$DB_SOCKET -u root filmoteka > /tmp/filmoteka-backup.sql
+exit code 0, размер дампа: 27402 байт
+
+$ mariadb -e 'CREATE DATABASE filmoteka_restore' && mariadb filmoteka_restore < /tmp/filmoteka-backup.sql
+восстановление выполнено
+Сверка числа строк (исходная база / восстановленная):
+  filmoteka: users=10, movies=20, genres=5, comments=34, ratings=20
+  filmoteka_restore: users=10, movies=20, genres=5, comments=34, ratings=20
+Итог: данные восстановлены полностью, приложение открывает каталог без ошибок.
